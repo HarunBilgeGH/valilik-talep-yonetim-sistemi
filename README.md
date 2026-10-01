@@ -44,7 +44,7 @@ bash mvnw --batch-mode --no-transfer-progress verify
 ## Demo hesapları
 
 `personel`, `teknisyen`, `yonetici`, `admin` kullanıcılarının demo şifresi `1234`.
-Bu hesaplar her yeni uygulama oturumunda bellekte oluşturulur. Şifreler halen düz metin karşılaştırılır; gerçek kullanım öncesi değiştirilmelidir.
+Bu hesaplar her yeni uygulama oturumunda bellekte oluşturulur.
 
 ## Mevcut işlevler
 
@@ -55,11 +55,3 @@ Bu hesaplar her yeni uygulama oturumunda bellekte oluşturulur. Şifreler halen 
 - Yönetici/admin tarafından aynı talep birimindeki aktif teknisyene atama.
 - İşleme alma, tamamlama ve servis seviyesinde parça bekleme/iptal geçişleri.
 - Önceliğe göre son tarih, durum değişikliği geçmişi ve tamamlanma zamanı.
-
-## Eksikler ve doğrulama
-
-CSV depoları, kullanıcı/birim yönetimi servisleri, rapor ve bildirim servisleri henüz boş iskeletlerdir. `data/` dosyaları boştur ve uygulama bunları kullanmaz. Veriler uygulama kapanınca kaybolur. Admin için ayrı yönetim ekranı yoktur. Birim yetkilendirmesi eksiktir.
-
-Yeni `ApplicationWorkflowTest` içinde 10 çalışan test bulunur; önceki test dosyaları boş iskelettir. Testler mevcut demo işlevlerini doğrular, tüm güvenlik ve kalıcılık ihtiyaçlarını kapsamaz. Test bulunmazsa derleme başarısız olur.
-
-Ayrıntılı, önceliklendirilmiş iş listesi ve doğrulama kaydı: [PROJE_INCELEME.md](PROJE_INCELEME.md).
