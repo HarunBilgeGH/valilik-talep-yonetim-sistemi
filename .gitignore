@@ -28,3 +28,4 @@ target/
 *.iml
 *.class
 data/*.tmp
+.tools/
