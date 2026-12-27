@@ -1,24 +1,30 @@
 package com.staj.talepyonetimi.seed;
 
 import com.staj.talepyonetimi.enums.Role;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import com.staj.talepyonetimi.model.Department;
 import com.staj.talepyonetimi.model.User;
 import com.staj.talepyonetimi.repository.DepartmentRepository;
 import com.staj.talepyonetimi.repository.UserRepository;
 
 public class DataSeeder {
+    private final PasswordEncoder encoder;
 
     private final DepartmentRepository departmentRepository;
     private final UserRepository userRepository;
 
     public DataSeeder(
             DepartmentRepository departmentRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            PasswordEncoder encoder
     ) {
         this.departmentRepository = departmentRepository;
         this.userRepository = userRepository;
+        this.encoder = encoder;
     }
 
+    @Transactional
     public void seed() {
         if (!userRepository.findAll().isEmpty()) {
             return;
@@ -35,7 +41,7 @@ public class DataSeeder {
         User personnel = new User(
             null,
             "personel",
-            "1234",
+            encoder.encode("1234"),
             "Harun Personel",
             Role.PERSONNEL,
             informationTechnology,
@@ -45,7 +51,7 @@ public class DataSeeder {
         User technician = new User(
             null,
             "teknisyen",
-            "1234",
+            encoder.encode("1234"),
             "Fazıl Teknisyen",
             Role.TECHNICIAN,
             informationTechnology,
@@ -55,7 +61,7 @@ public class DataSeeder {
         User manager = new User(
             null,
             "yonetici",
-            "1234",
+            encoder.encode("1234"),
             "Büşra Yönetici",
             Role.UNIT_MANAGER,
             informationTechnology,
@@ -65,7 +71,7 @@ public class DataSeeder {
         User admin = new User(
             null,
             "admin",
-            "1234",
+            encoder.encode("1234"),
             "Sistem Yöneticisi - Mümtaz KUZDERE",
             Role.ADMIN,
             informationTechnology,

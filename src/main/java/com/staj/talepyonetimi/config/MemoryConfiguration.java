@@ -6,15 +6,14 @@ import com.staj.talepyonetimi.repository.UserRepository;
 import com.staj.talepyonetimi.repository.memory.InMemoryDepartmentRepository;
 import com.staj.talepyonetimi.repository.memory.InMemoryRequestRepository;
 import com.staj.talepyonetimi.repository.memory.InMemoryUserRepository;
-import com.staj.talepyonetimi.seed.DataSeeder;
-import com.staj.talepyonetimi.service.AuthenticationService;
-import com.staj.talepyonetimi.service.RequestService;
+import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration(proxyBeanMethods = false)
-@Import({AuthenticationService.class, RequestService.class})
+@Profile("!postgres")
+@Import(ServiceConfiguration.class)
 public class MemoryConfiguration {
     @Bean
     DepartmentRepository departments() {
@@ -31,8 +30,4 @@ public class MemoryConfiguration {
         return new InMemoryRequestRepository();
     }
 
-    @Bean(initMethod = "seed")
-    DataSeeder demoData(DepartmentRepository departments, UserRepository users) {
-        return new DataSeeder(departments, users);
-    }
 }

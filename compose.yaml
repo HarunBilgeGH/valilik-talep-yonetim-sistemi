@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: talep
+      POSTGRES_USER: talep
+      POSTGRES_PASSWORD: ${TALEP_DB_PASSWORD:?Set TALEP_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${TALEP_DB_PORT:-55432}:5432"
+    volumes:
+      - talep_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talep -d talep"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  talep_data:

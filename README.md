@@ -10,7 +10,7 @@ Valilik stajı sırasında geliştirilen Java konsol uygulaması. Personel talep
 - GitHub Actions: Java 25 üzerinde `verify`.
 - Spring Boot 4.1.1 servisleri, bellek depolarını ve konsol menülerini yönetir.
 - Çalıştırılabilir JAR tüm bağımlılıkları içerir. Web sunucusu açılmaz.
-- Kayıtlar bellekte tutulur ve uygulama kapanınca silinir.
+- Varsayılan modda kayıtlar bellekte tutulur. Kalıcı kayıt için PostgreSQL profilini seçin.
 
 ## Derleme ve çalıştırma
 
@@ -50,10 +50,33 @@ bash mvnw --batch-mode --no-transfer-progress verify
 "$JAVA_HOME/bin/java" -jar target/valilik-talep-yonetim-sistemi-0.1.0.jar
 ```
 
+## PostgreSQL ile kalıcı demo
+
+Docker Desktop çalışırken proje klasöründe Windows CMD ile aşağıdaki komutları kullanın.
+İlk satırdaki değeri yerel bir parola ile değiştirin. Sonraki oturumlarda aynı parolayı kullanın.
+
+```bat
+set "TALEP_DB_PASSWORD=yerel_parolanizi_yazin"
+docker compose up -d --wait
+mvnw.cmd verify
+"%JAVA_HOME%\bin\java.exe" -jar target\valilik-talep-yonetim-sistemi-0.1.0.jar --spring.profiles.active=postgres
+```
+
+Flyway ilk açılışta tabloları kurar. Spring Data JPA şemayı doğrular.
+PostgreSQL yalnızca yerel makinede 55432 portunu kullanır. Gerekirse her iki komuttan önce
+`TALEP_DB_PORT` ayarlayın. `docker compose down` verileri korur. `down -v` veri birimini siler.
+Bellek modundaki geçici kayıtlar PostgreSQL'e aktarılmaz.
+
+Entegrasyon testi için ayrı, boş bir test veritabanı kullanın. Test örnek veri yazar.
+`TALEP_TEST_URL` (örneğin `jdbc:postgresql://127.0.0.1:55432/talep_test`) ve
+`TALEP_DB_PASSWORD` ayarlandığında `mvnw.cmd verify` yeniden açılış testini de çalıştırır.
+CI bu amaçla ayrı bir PostgreSQL 17 servisi oluşturur.
+
 ## Demo hesapları
 
 `personel`, `teknisyen`, `yonetici`, `admin` kullanıcılarının demo şifresi `1234`.
-Bu hesaplar her yeni uygulama oturumunda bellekte oluşturulur.
+Bu hesaplar boş kullanıcı deposunda oluşturulur. Parolalar BCrypt ile özetlenir.
+Her iki mod da bilinen demo hesapları içerir ve yerel geliştirme içindir.
 
 ## Mevcut işlevler
 

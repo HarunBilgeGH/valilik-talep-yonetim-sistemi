@@ -1,12 +1,21 @@
 package com.staj.talepyonetimi.model;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "comments")
 public class Comment {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
-    private final String text;
-    private final User author;
-    private final LocalDateTime createdAt;
+
+    protected Comment() {}
+    private String text;
+    @ManyToOne
+    private User author;
+    private LocalDateTime createdAt;
 
     public Comment(
         String id,

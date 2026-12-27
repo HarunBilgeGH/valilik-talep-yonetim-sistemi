@@ -1,6 +1,7 @@
 package com.staj.talepyonetimi.service;
 
 import com.staj.talepyonetimi.config.MemoryConfiguration;
+import com.staj.talepyonetimi.seed.DataSeeder;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import com.staj.talepyonetimi.enums.RequestCategory;
@@ -24,6 +25,7 @@ class ApplicationWorkflowTest {
     @BeforeEach
     void setUp() {
         context = new AnnotationConfigApplicationContext(MemoryConfiguration.class);
+        context.getBean(DataSeeder.class).seed();
         auth = context.getBean(AuthenticationService.class);
         requests = context.getBean(RequestService.class);
         personnel = auth.login("personel", "1234");

@@ -9,6 +9,13 @@ import com.staj.talepyonetimi.repository.RequestRepository;
 import com.staj.talepyonetimi.util.IdGenerator;
 
 public class InMemoryRequestRepository implements RequestRepository {
+    private final IdGenerator numbers = new IdGenerator("R");
+
+    @Override
+    public String nextNumber() {
+        return numbers.nextId();
+    }
+
     private final List<WorkRequest> requests = new ArrayList<>();
     private final IdGenerator idGenerator = new IdGenerator("R");
 

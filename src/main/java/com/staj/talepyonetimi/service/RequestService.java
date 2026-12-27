@@ -11,19 +11,13 @@ import com.staj.talepyonetimi.enums.RequestStatus;
 import com.staj.talepyonetimi.model.User;
 import com.staj.talepyonetimi.model.WorkRequest;
 import com.staj.talepyonetimi.repository.RequestRepository;
-import com.staj.talepyonetimi.util.IdGenerator;
-import com.staj.talepyonetimi.util.RequestNumberGenerator;
 
 public class RequestService {
 
     private final RequestRepository requestRepository;
-    private final IdGenerator commentIdGenerator;
-    private final RequestNumberGenerator requestNumberGenerator;
 
     public RequestService(RequestRepository requestRepository) {
         this.requestRepository = requestRepository;
-        this.commentIdGenerator = new IdGenerator("C");
-        this.requestNumberGenerator = new RequestNumberGenerator("R");
     }
     public List<WorkRequest> findByCreator(String userId) {
         if (userId == null || userId.isBlank()) {
@@ -90,7 +84,7 @@ public class RequestService {
         }
 
         WorkRequest request = new WorkRequest(
-            requestNumberGenerator.nextId(),
+            requestRepository.nextNumber(),
             title.trim(),
             description.trim(),
             category,

@@ -1,13 +1,21 @@
 package com.staj.talepyonetimi.model;
 
+import jakarta.persistence.*;
+
 import com.staj.talepyonetimi.enums.Role;
 
+@Entity
+@Table(name = "app_users")
 public class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
     private String username;
     private String passwordHash;
     private String fullName;
+    @Enumerated(EnumType.STRING)
     private Role role;
+    @ManyToOne
     private Department department;
     private Boolean active;
 

@@ -1,16 +1,27 @@
 package com.staj.talepyonetimi.model;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
 import com.staj.talepyonetimi.enums.RequestStatus;
 
+@Entity
+@Table(name = "status_history")
 public class RequestStatusHistory {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
-    private final RequestStatus oldStatus;
-    private final RequestStatus newStatus;
-    private final User changedBy;
-    private final LocalDateTime changedAt;
-    private final String explanation;
+
+    protected RequestStatusHistory() {}
+    @Enumerated(EnumType.STRING)
+    private RequestStatus oldStatus;
+    @Enumerated(EnumType.STRING)
+    private RequestStatus newStatus;
+    @ManyToOne
+    private User changedBy;
+    private LocalDateTime changedAt;
+    private String explanation;
 
     public RequestStatusHistory(
         String id, 

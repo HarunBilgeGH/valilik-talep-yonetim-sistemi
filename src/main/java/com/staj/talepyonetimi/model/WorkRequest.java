@@ -1,5 +1,7 @@
 package com.staj.talepyonetimi.model;
 
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,18 +10,30 @@ import com.staj.talepyonetimi.enums.RequestCategory;
 import com.staj.talepyonetimi.enums.RequestPriority;
 import com.staj.talepyonetimi.enums.RequestStatus;
 
+@Entity
+@Table(name = "requests")
 public class WorkRequest {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
+    @Version
+    private Long version;
     private String requestNumber;
     private String title;
     private String description;
 
+    @Enumerated(EnumType.STRING)
     private RequestCategory category;
+    @Enumerated(EnumType.STRING)
     private RequestPriority priority;
+    @Enumerated(EnumType.STRING)
     private RequestStatus status;
 
+    @ManyToOne
     private User createdBy;
+    @ManyToOne
     private User assignedTo;
+    @ManyToOne
     private Department department;
 
     private LocalDateTime createdAt;
@@ -27,7 +41,13 @@ public class WorkRequest {
     private LocalDateTime deadline;
     private LocalDateTime completedAt;
 
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @JoinColumn(name = "request_id", nullable = false)
+    @OrderBy("createdAt ASC")
     private List<Comment> comments;
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @JoinColumn(name = "request_id", nullable = false)
+    @OrderBy("changedAt ASC")
     private List<RequestStatusHistory> statusHistory;
 
     public WorkRequest() {

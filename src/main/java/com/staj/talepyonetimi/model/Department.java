@@ -1,6 +1,12 @@
 package com.staj.talepyonetimi.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "departments")
 public class Department {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
     private String name;
     private boolean active;

@@ -1,6 +1,7 @@
 package com.staj.talepyonetimi.service;
 
 import java.util.Optional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.staj.talepyonetimi.model.User;
 import com.staj.talepyonetimi.repository.UserRepository;
@@ -8,7 +9,10 @@ import com.staj.talepyonetimi.repository.UserRepository;
 public class AuthenticationService {
     private final UserRepository userRepository;
 
-    public AuthenticationService(UserRepository userRepository) {
+    private final PasswordEncoder encoder;
+
+    public AuthenticationService(UserRepository userRepository, PasswordEncoder encoder) {
+        this.encoder = encoder;
         this.userRepository = userRepository;
     }
 
@@ -28,7 +32,7 @@ public class AuthenticationService {
 
         if (!Boolean.TRUE.equals(user.isActive())
                 || user.getPassword() == null
-                || !user.getPassword().equals(password)) {
+                || !encoder.matches(password, user.getPassword())) {
             return null;
         }
 
