@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Scanner;
 
 import com.staj.talepyonetimi.enums.RequestStatus;
-import com.staj.talepyonetimi.model.User;
+import com.staj.talepyonetimi.service.AuthenticationService.Session;
 import com.staj.talepyonetimi.model.WorkRequest;
 import com.staj.talepyonetimi.service.RequestService;
 
@@ -27,7 +27,7 @@ public class TechnicianMenu {
         this.scanner = scanner;
     }
 
-    public void show(User currentUser) {
+    public void show(Session currentUser) {
         if (currentUser == null) {
             return;
         }
@@ -62,21 +62,21 @@ public class TechnicianMenu {
         }
     }
 
-    private void listAssignedRequests(User currentUser) {
+    private void listAssignedRequests(Session currentUser) {
         List<WorkRequest> requests =
-            requestService.findByTechnician(currentUser.getId());
+            requestService.visibleRequests(currentUser);
 
         requestPrinter.printAll(requests);
     }
 
     private void changeStatus(
-            User currentUser,
+            Session currentUser,
             RequestStatus newStatus
     ) {
         listAssignedRequests(currentUser);
 
         if (requestService
-                .findByTechnician(currentUser.getId())
+                .visibleRequests(currentUser)
                 .isEmpty()) {
             return;
         }

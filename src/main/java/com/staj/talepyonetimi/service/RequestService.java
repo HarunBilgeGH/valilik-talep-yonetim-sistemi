@@ -1,9 +1,9 @@
 package com.staj.talepyonetimi.service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import com.staj.talepyonetimi.service.AuthenticationService.Session;
 import java.util.List;
-import java.util.Optional;
+import com.staj.talepyonetimi.repository.UserRepository;
 
 import com.staj.talepyonetimi.enums.RequestCategory;
 import com.staj.talepyonetimi.enums.RequestPriority;
@@ -16,55 +16,67 @@ public class RequestService {
 
     private final RequestRepository requestRepository;
 
-    public RequestService(RequestRepository requestRepository) {
+    private final UserRepository users;
+
+    public RequestService(RequestRepository requestRepository, UserRepository users) {
         this.requestRepository = requestRepository;
+        this.users = users;
     }
-    public List<WorkRequest> findByCreator(String userId) {
-        if (userId == null || userId.isBlank()) {
+
+    private User actor(Session session) {
+        return session == null ? null : session.resolve(users);
+    }
+
+    private boolean canManage(User user, WorkRequest request) {
+        return user.isAdmin() || (user.isManager()
+                && request.belongsToDepartment(user.getDepartment().getId()));
+    }
+
+    private boolean assignedTechnician(User user, WorkRequest request) {
+        return user.isTechnician() && request.isAssignedTo(user.getId())
+                && request.belongsToDepartment(user.getDepartment().getId());
+    }
+
+    private boolean canRead(User user, WorkRequest request) {
+        return switch (user.getRole()) {
+            case ADMIN, UNIT_MANAGER -> canManage(user, request);
+            case TECHNICIAN -> assignedTechnician(user, request);
+            case PERSONNEL -> user.getId().equals(request.getCreatedBy().getId());
+        };
+    }
+
+    public List<WorkRequest> visibleRequests(Session session) {
+        User user = actor(session);
+        if (user == null) {
             return List.of();
         }
-
-        List<WorkRequest> result = new ArrayList<>();
-
-        for (WorkRequest request : requestRepository.findAll()) {
-            User createdBy = request.getCreatedBy();
-
-            if (createdBy != null
-                    && createdBy.getId() != null
-                    && createdBy.getId().equals(userId)) {
-                result.add(request);
-            }
-        }
-
-        return result;
+        return requestRepository.findAll().stream().filter(r -> canRead(user, r)).toList();
     }
-    public List<WorkRequest> findByTechnician(String technicianId) {
-        if (technicianId == null || technicianId.isBlank()) {
+
+    public record Technician(String id, String name, String department) {}
+
+    public List<Technician> technicians(Session session) {
+        User user = actor(session);
+        if (user == null || !(user.isAdmin() || user.isManager())) {
             return List.of();
         }
-
-        List<WorkRequest> result = new ArrayList<>();
-
-        for (WorkRequest request : requestRepository.findAll()) {
-            if (request.isAssignedTo(technicianId)) {
-                result.add(request);
-            }
-        }
-
-        return result;
+        return users.findAll().stream()
+                .filter(AuthenticationService::eligible)
+                .filter(User::isTechnician)
+                .filter(t -> user.isAdmin() || t.getDepartment().hasSameId(user.getDepartment()))
+                .map(t -> new Technician(t.getId(), t.getFullName(), t.getDepartment().getName()))
+                .toList();
     }
-    
 
     public WorkRequest createRequest(
             String title,
             String description,
             RequestCategory category,
             RequestPriority priority,
-            User createdBy
+            Session session
     ) {
-        if (createdBy == null
-                || !Boolean.TRUE.equals(createdBy.isActive())
-                || createdBy.getDepartment() == null) {
+        User createdBy = actor(session);
+        if (createdBy == null || !createdBy.isPersonnel()) {
             return null;
         }
 
@@ -96,91 +108,34 @@ public class RequestService {
         return requestRepository.save(request);
     }
 
-    public WorkRequest findById(String requestId) {
-        if (requestId == null || requestId.isBlank()) {
+    public WorkRequest assignRequest(String requestNumber, String technicianId, Session session) {
+        User manager = actor(session);
+        if (manager == null || requestNumber == null || technicianId == null) {
             return null;
         }
-
-        return requestRepository.findById(requestId).orElse(null);
-    }
-
-    public List<WorkRequest> findAll() {
-        return requestRepository.findAll();
-    }
-
-    public WorkRequest assignRequest(
-            String requestNumber,
-            User technician,
-            User assignedBy
-    ) {
-        if (requestNumber == null
-                || requestNumber.isBlank()
-                || technician == null
-                || assignedBy == null) {
+        WorkRequest request = requestRepository.findByRequestNumber(requestNumber).orElse(null);
+        if (request == null || request.isTerminal() || !canManage(manager, request)) {
             return null;
         }
-
-        Optional<WorkRequest> requestOptional =
-            requestRepository.findByRequestNumber(requestNumber);
-
-        if (requestOptional.isEmpty()) {
+        User technician = users.findById(technicianId).orElse(null);
+        if (!AuthenticationService.eligible(technician) || !technician.isTechnician()
+                || !request.belongsToDepartment(technician.getDepartment().getId())) {
             return null;
         }
-
-        WorkRequest request = requestOptional.get();
-
-        if (request.isTerminal()
-                || !Boolean.TRUE.equals(assignedBy.isActive())
-                || (!assignedBy.isAdmin()
-                    && !Boolean.TRUE.equals(assignedBy.isManager()))) {
-            return null;
-        }
-
-        if (!Boolean.TRUE.equals(technician.isActive())
-                || !Boolean.TRUE.equals(technician.isTechnician())
-                || technician.getDepartment() == null
-                || !request.belongsToDepartment(
-                    technician.getDepartment().getId())) {
-            return null;
-        }
-
         request.assignTo(technician, LocalDateTime.now());
         return requestRepository.save(request);
     }
 
-    public WorkRequest changeStatus(
-            String requestNumber,
-            RequestStatus newStatus,
-            User changedBy
-    ) {
-        if (requestNumber == null
-                || requestNumber.isBlank()
-                || newStatus == null
-                || changedBy == null) {
+    public WorkRequest changeStatus(String requestNumber, RequestStatus newStatus, Session session) {
+        User changedBy = actor(session);
+        if (changedBy == null || requestNumber == null) {
             return null;
         }
-
-        Optional<WorkRequest> requestOptional =
-            requestRepository.findByRequestNumber(requestNumber);
-
-        if (requestOptional.isEmpty()) {
+        WorkRequest request = requestRepository.findByRequestNumber(requestNumber).orElse(null);
+        if (request == null || !canTransition(request.getStatus(), newStatus)) {
             return null;
         }
-
-        WorkRequest request = requestOptional.get();
-
-        if (request.isTerminal()
-                || !Boolean.TRUE.equals(changedBy.isActive())) {
-            return null;
-        }
-
-        boolean authorized =
-            changedBy.isAdmin()
-                || Boolean.TRUE.equals(changedBy.isManager())
-                || request.isAssignedTo(changedBy.getId());
-
-        if (!authorized
-                || !canTransition(request.getStatus(), newStatus)) {
+        if (!canManage(changedBy, request) && !assignedTechnician(changedBy, request)) {
             return null;
         }
 

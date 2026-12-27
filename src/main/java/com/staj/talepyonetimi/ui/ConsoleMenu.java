@@ -2,7 +2,7 @@ package com.staj.talepyonetimi.ui;
 
 import org.springframework.stereotype.Component;
 
-import com.staj.talepyonetimi.model.User;
+import com.staj.talepyonetimi.service.AuthenticationService.Session;
 
 @Component
 public class ConsoleMenu {
@@ -26,21 +26,23 @@ public class ConsoleMenu {
 
     public void start() {
         while (true) {
-            User user = loginMenu.show();
+            Session user = loginMenu.show();
 
             if (user == null) {
                 System.out.println("Uygulamadan çıkılıyor.");
                 return;
             }
 
-            System.out.println(
-                "Hoş geldiniz, " + user.getFullName() + "."
-            );
+            try (user) {
+                System.out.println(
+                    "Hoş geldiniz, " + user.fullName() + "."
+                );
 
-            switch (user.getRole()) {
-                case PERSONNEL -> personnelMenu.show(user);
-                case TECHNICIAN -> technicianMenu.show(user);
-                case UNIT_MANAGER, ADMIN -> managerMenu.show(user);
+                switch (user.role()) {
+                    case PERSONNEL -> personnelMenu.show(user);
+                    case TECHNICIAN -> technicianMenu.show(user);
+                    case UNIT_MANAGER, ADMIN -> managerMenu.show(user);
+                }
             }
         }
     }

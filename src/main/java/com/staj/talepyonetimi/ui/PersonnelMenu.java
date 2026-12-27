@@ -7,7 +7,7 @@ import java.util.Scanner;
 
 import com.staj.talepyonetimi.enums.RequestCategory;
 import com.staj.talepyonetimi.enums.RequestPriority;
-import com.staj.talepyonetimi.model.User;
+import com.staj.talepyonetimi.service.AuthenticationService.Session;
 import com.staj.talepyonetimi.model.WorkRequest;
 import com.staj.talepyonetimi.service.RequestService;
 
@@ -28,7 +28,7 @@ public class PersonnelMenu {
         this.scanner = scanner;
     }
 
-    public void show(User currentUser) {
+    public void show(Session currentUser) {
         if (currentUser == null) {
             return;
         }
@@ -55,7 +55,7 @@ public class PersonnelMenu {
         }
     }
 
-    private void createRequest(User currentUser) {
+    private void createRequest(Session currentUser) {
         System.out.print("Talep başlığı: ");
         String title = scanner.nextLine();
 
@@ -84,9 +84,9 @@ public class PersonnelMenu {
         requestPrinter.print(request);
     }
 
-    private void listRequests(User currentUser) {
+    private void listRequests(Session currentUser) {
         List<WorkRequest> requests =
-            requestService.findByCreator(currentUser.getId());
+            requestService.visibleRequests(currentUser);
 
         requestPrinter.printAll(requests);
     }

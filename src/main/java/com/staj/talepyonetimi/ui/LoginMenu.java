@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Scanner;
 
-import com.staj.talepyonetimi.model.User;
+import com.staj.talepyonetimi.service.AuthenticationService.Session;
 import com.staj.talepyonetimi.service.AuthenticationService;
 
 @Component
@@ -21,7 +21,7 @@ public class LoginMenu {
         this.scanner = scanner;
     }
 
-    public User show() {
+    public Session show() {
         while (true) {
             System.out.println();
             System.out.println("=== GİRİŞ ===");
@@ -42,7 +42,7 @@ public class LoginMenu {
             System.out.print("Şifre: ");
             String password = scanner.nextLine();
 
-            User loggedInUser = authenticationService.login(
+            Session loggedInUser = authenticationService.login(
                 userName,
                 password
             );

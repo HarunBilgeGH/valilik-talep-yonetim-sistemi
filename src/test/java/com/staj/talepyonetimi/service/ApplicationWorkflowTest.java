@@ -8,6 +8,10 @@ import com.staj.talepyonetimi.enums.RequestCategory;
 import com.staj.talepyonetimi.enums.RequestPriority;
 import com.staj.talepyonetimi.enums.RequestStatus;
 import com.staj.talepyonetimi.model.User;
+import com.staj.talepyonetimi.model.Department;
+import com.staj.talepyonetimi.enums.Role;
+import com.staj.talepyonetimi.repository.UserRepository;
+import com.staj.talepyonetimi.service.AuthenticationService.Session;
 import com.staj.talepyonetimi.model.WorkRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,15 +21,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class ApplicationWorkflowTest {
     private AnnotationConfigApplicationContext context;
     private AuthenticationService auth;
-    private User personnel;
-    private User technician;
-    private User manager;
+    private UserRepository users;
+    private String techId;
+    private Session personnel;
+    private Session technician;
+    private Session manager;
     private RequestService requests;
 
     @BeforeEach
     void setUp() {
         context = new AnnotationConfigApplicationContext(MemoryConfiguration.class);
         context.getBean(DataSeeder.class).seed();
+        users = context.getBean(UserRepository.class);
+        techId = account("teknisyen").getId();
         auth = context.getBean(AuthenticationService.class);
         requests = context.getBean(RequestService.class);
         personnel = auth.login("personel", "1234");
@@ -43,7 +51,7 @@ class ApplicationWorkflowTest {
         assertNotNull(personnel);
         assertNotNull(technician);
         assertNotNull(manager);
-        assertTrue(auth.login("admin", "1234").isAdmin());
+        assertEquals(Role.ADMIN, auth.login("admin", "1234").role());
     }
 
     @Test
@@ -55,7 +63,7 @@ class ApplicationWorkflowTest {
 
     @Test
     void inactiveUserCannotLogin() {
-        personnel.setActive(false);
+        account("personel").setActive(false);
         assertNull(auth.login("personel", "1234"));
     }
 
@@ -64,9 +72,9 @@ class ApplicationWorkflowTest {
         WorkRequest request = createRequest("Yazıcı arızası");
         assertNotNull(request.getId());
         assertEquals(RequestStatus.CREATED, request.getStatus());
-        assertEquals(1, requests.findByCreator(personnel.getId()).size());
-        assertNotNull(requests.assignRequest(request.getRequestNumber(), technician, manager));
-        assertEquals(1, requests.findByTechnician(technician.getId()).size());
+        assertEquals(1, requests.visibleRequests(personnel).size());
+        assertNotNull(requests.assignRequest(request.getRequestNumber(), techId, manager));
+        assertEquals(1, requests.visibleRequests(technician).size());
         assertNotNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.IN_PROGRESS, technician));
         assertNotNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.COMPLETED, technician));
         assertTrue(request.isTerminal());
@@ -80,7 +88,7 @@ class ApplicationWorkflowTest {
         WorkRequest request = createRequest("Yazıcı arızası");
         assertNull(requests.createRequest("  Yazıcı arızası  ", "Açıklama", RequestCategory.PRINTER,
                 RequestPriority.HIGH, personnel));
-        requests.assignRequest(request.getRequestNumber(), technician, manager);
+        requests.assignRequest(request.getRequestNumber(), techId, manager);
         requests.changeStatus(request.getRequestNumber(), RequestStatus.IN_PROGRESS, technician);
         requests.changeStatus(request.getRequestNumber(), RequestStatus.COMPLETED, technician);
         assertNotNull(createRequest("Yazıcı arızası"));
@@ -89,8 +97,8 @@ class ApplicationWorkflowTest {
     @Test
     void personnelCannotAssignOrChangeStatus() {
         WorkRequest request = createRequest("Yazıcı arızası");
-        assertNull(requests.assignRequest(request.getRequestNumber(), technician, personnel));
-        requests.assignRequest(request.getRequestNumber(), technician, manager);
+        assertNull(requests.assignRequest(request.getRequestNumber(), techId, personnel));
+        requests.assignRequest(request.getRequestNumber(), techId, manager);
         assertNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.IN_PROGRESS, personnel));
         assertEquals(RequestStatus.ASSIGNED, request.getStatus());
     }
@@ -98,7 +106,7 @@ class ApplicationWorkflowTest {
     @Test
     void assignedRequestCannotSkipDirectlyToCompleted() {
         WorkRequest request = createRequest("Yazıcı arızası");
-        requests.assignRequest(request.getRequestNumber(), technician, manager);
+        requests.assignRequest(request.getRequestNumber(), techId, manager);
         assertNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.COMPLETED, technician));
         assertEquals(RequestStatus.ASSIGNED, request.getStatus());
     }
@@ -106,7 +114,7 @@ class ApplicationWorkflowTest {
     @Test
     void waitingForPartCanResume() {
         WorkRequest request = createRequest("Yazıcı arızası");
-        requests.assignRequest(request.getRequestNumber(), technician, manager);
+        requests.assignRequest(request.getRequestNumber(), techId, manager);
         requests.changeStatus(request.getRequestNumber(), RequestStatus.IN_PROGRESS, technician);
         assertNotNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.WAITING_FOR_PART, technician));
         assertNotNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.IN_PROGRESS, technician));
@@ -116,7 +124,7 @@ class ApplicationWorkflowTest {
     void blankTitleAndInactiveCreatorAreRejected() {
         assertNull(requests.createRequest(" ", "Açıklama", RequestCategory.PRINTER,
                 RequestPriority.HIGH, personnel));
-        personnel.setActive(false);
+        account("personel").setActive(false);
         assertNull(requests.createRequest("Başlık", "Açıklama", RequestCategory.PRINTER,
                 RequestPriority.HIGH, personnel));
     }
@@ -128,7 +136,50 @@ class ApplicationWorkflowTest {
         assertNotEquals(first.getId(), second.getId());
         assertNotEquals(first.getRequestNumber(), second.getRequestNumber());
         assertEquals(first.getCreatedAt().plus(RequestPriority.HIGH.getDuration()), first.getDeadline());
-        assertEquals(2, requests.findAll().size());
+        assertEquals(2, requests.visibleRequests(personnel).size());
+    }
+
+    private User account(String name) {
+        return users.findByUsername(name).orElseThrow();
+    }
+
+    @Test
+    void foreignManagerCannotListAssignOrChangeEvenWithKnownNumber() {
+        var other = new Department("D-2", "İdari İşler", true);
+        account("yonetici").setDepartment(other);
+        var request = createRequest("Ağ");
+        String number = request.getRequestNumber();
+        assertTrue(requests.visibleRequests(manager).isEmpty());
+        assertTrue(requests.technicians(manager).isEmpty());
+        assertNull(requests.assignRequest(number, techId, manager));
+
+        var admin = auth.login("admin", "1234");
+        assertEquals(1, requests.visibleRequests(admin).size());
+        assertNotNull(requests.assignRequest(number, techId, admin));
+        assertNull(requests.changeStatus(number, RequestStatus.IN_PROGRESS, manager));
+        assertEquals(RequestStatus.ASSIGNED, request.getStatus());
+    }
+
+    @Test
+    void closedOrRevokedSessionsLoseAccess() {
+        var request = createRequest("Ağ");
+        manager.close();
+        assertTrue(requests.visibleRequests(manager).isEmpty());
+        assertNull(requests.assignRequest(request.getRequestNumber(), techId, manager));
+        account("personel").setActive(false);
+        assertTrue(requests.visibleRequests(personnel).isEmpty());
+        assertTrue(requests.visibleRequests(null).isEmpty());
+    }
+
+    @Test
+    void technicianCannotSeeUnassignedWorkOrKeepAccessAfterRoleChange() {
+        var request = createRequest("Ağ");
+        assertTrue(requests.visibleRequests(technician).isEmpty());
+        assertTrue(requests.technicians(personnel).isEmpty());
+        assertNotNull(requests.assignRequest(request.getRequestNumber(), techId, manager));
+        account("teknisyen").setRole(Role.ADMIN);
+        assertTrue(requests.visibleRequests(technician).isEmpty());
+        assertNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.IN_PROGRESS, technician));
     }
 
     private WorkRequest createRequest(String title) {
