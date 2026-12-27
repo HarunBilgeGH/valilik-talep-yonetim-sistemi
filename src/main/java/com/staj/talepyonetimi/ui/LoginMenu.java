@@ -1,10 +1,13 @@
 package com.staj.talepyonetimi.ui;
 
+import org.springframework.stereotype.Component;
+
 import java.util.Scanner;
 
 import com.staj.talepyonetimi.model.User;
 import com.staj.talepyonetimi.service.AuthenticationService;
 
+@Component
 public class LoginMenu {
 
     private final AuthenticationService authenticationService;

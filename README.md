@@ -8,11 +8,20 @@ Valilik stajı sırasında geliştirilen Java konsol uygulaması. Personel talep
 - Maven 3.9.16; Maven Wrapper 3.3.4 ile sürüm sabitlenmiştir.
 - JUnit Jupiter 6.1.3 ve Surefire 3.6.0.
 - GitHub Actions: Java 25 üzerinde `verify`.
-- Çalışma zamanında harici kütüphane yok; kayıtlar bellekte tutulur.
+- Spring Boot 4.1.1 servisleri, bellek depolarını ve konsol menülerini yönetir.
+- Çalıştırılabilir JAR tüm bağımlılıkları içerir. Web sunucusu açılmaz.
+- Kayıtlar bellekte tutulur ve uygulama kapanınca silinir.
 
 ## Derleme ve çalıştırma
 
 JDK kurulum klasörünü `JAVA_HOME` olarak ayarlayın. Wrapper ilk kullanımda Maven'i, derleme de bağımlılıkları indirir; internet erişimi gerekir. Global Maven kurulumu gerekmez.
+
+Windows CMD (JDK 25 için JAVA_HOME ayarlıysa):
+
+```bat
+mvnw.cmd verify
+"%JAVA_HOME%\bin\java.exe" -jar target\valilik-talep-yonetim-sistemi-0.1.0.jar
+```
 
 Windows PowerShell:
 

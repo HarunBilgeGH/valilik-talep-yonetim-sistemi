@@ -1,7 +1,10 @@
 package com.staj.talepyonetimi.ui;
 
+import org.springframework.stereotype.Component;
+
 import com.staj.talepyonetimi.model.User;
 
+@Component
 public class ConsoleMenu {
 
     private final LoginMenu loginMenu;

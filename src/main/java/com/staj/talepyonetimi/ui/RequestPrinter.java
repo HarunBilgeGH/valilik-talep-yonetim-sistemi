@@ -1,9 +1,12 @@
 package com.staj.talepyonetimi.ui;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 
 import com.staj.talepyonetimi.model.WorkRequest;
 
+@Component
 public class RequestPrinter {
 
     public void print(WorkRequest request) {

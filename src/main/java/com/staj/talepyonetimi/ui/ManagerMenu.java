@@ -1,5 +1,7 @@
 package com.staj.talepyonetimi.ui;
 
+import org.springframework.stereotype.Component;
+
 import java.util.List;
 import java.util.Scanner;
 
@@ -8,6 +10,7 @@ import com.staj.talepyonetimi.model.WorkRequest;
 import com.staj.talepyonetimi.repository.UserRepository;
 import com.staj.talepyonetimi.service.RequestService;
 
+@Component
 public class ManagerMenu {
 
     private final RequestService requestService;

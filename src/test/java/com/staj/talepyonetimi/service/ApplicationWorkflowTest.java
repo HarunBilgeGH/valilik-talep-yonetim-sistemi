@@ -1,6 +1,8 @@
 package com.staj.talepyonetimi.service;
 
-import com.staj.talepyonetimi.config.ApplicationContext;
+import com.staj.talepyonetimi.config.MemoryConfiguration;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import com.staj.talepyonetimi.enums.RequestCategory;
 import com.staj.talepyonetimi.enums.RequestPriority;
 import com.staj.talepyonetimi.enums.RequestStatus;
@@ -12,7 +14,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ApplicationWorkflowTest {
-    private ApplicationContext context;
+    private AnnotationConfigApplicationContext context;
+    private AuthenticationService auth;
     private User personnel;
     private User technician;
     private User manager;
@@ -20,11 +23,17 @@ class ApplicationWorkflowTest {
 
     @BeforeEach
     void setUp() {
-        context = new ApplicationContext();
-        personnel = context.getAuthenticationService().login("personel", "1234");
-        technician = context.getAuthenticationService().login("teknisyen", "1234");
-        manager = context.getAuthenticationService().login("yonetici", "1234");
-        requests = context.getRequestService();
+        context = new AnnotationConfigApplicationContext(MemoryConfiguration.class);
+        auth = context.getBean(AuthenticationService.class);
+        requests = context.getBean(RequestService.class);
+        personnel = auth.login("personel", "1234");
+        technician = auth.login("teknisyen", "1234");
+        manager = auth.login("yonetici", "1234");
+    }
+
+    @AfterEach
+    void closeContext() {
+        context.close();
     }
 
     @Test
@@ -32,20 +41,20 @@ class ApplicationWorkflowTest {
         assertNotNull(personnel);
         assertNotNull(technician);
         assertNotNull(manager);
-        assertTrue(context.getAuthenticationService().login("admin", "1234").isAdmin());
+        assertTrue(auth.login("admin", "1234").isAdmin());
     }
 
     @Test
     void wrongPasswordAndMissingUserCannotLogin() {
-        assertNull(context.getAuthenticationService().login("personel", "wrong"));
-        assertNull(context.getAuthenticationService().login("missing", "1234"));
-        assertNull(context.getAuthenticationService().login(null, "1234"));
+        assertNull(auth.login("personel", "wrong"));
+        assertNull(auth.login("missing", "1234"));
+        assertNull(auth.login(null, "1234"));
     }
 
     @Test
     void inactiveUserCannotLogin() {
         personnel.setActive(false);
-        assertNull(context.getAuthenticationService().login("personel", "1234"));
+        assertNull(auth.login("personel", "1234"));
     }
 
     @Test
