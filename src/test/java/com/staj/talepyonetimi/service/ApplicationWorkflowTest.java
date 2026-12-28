@@ -79,7 +79,7 @@ class ApplicationWorkflowTest {
         assertNotNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.COMPLETED, technician));
         assertTrue(request.isTerminal());
         assertNotNull(request.getCompletedAt());
-        assertEquals(2, request.getStatusHistory().size());
+        assertEquals(3, request.getStatusHistory().size());
         assertNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.IN_PROGRESS, manager));
     }
 
@@ -218,6 +218,20 @@ class ApplicationWorkflowTest {
         String withdrawn = createRequest("İptal").getRequestNumber();
         assertNotNull(requests.changeStatus(withdrawn, RequestStatus.CANCELLED, personnel));
         assertNull(requests.changeStatus(withdrawn, RequestStatus.APPROVED, manager));
+    }
+
+    @Test
+    void commentsAndNoticesRespectOwnership() {
+        var request = createRequest("Yorum");
+        String number = request.getRequestNumber();
+        assertFalse(requests.comment(number, "Gizli", technician));
+        requests.assignRequest(number, techId, manager);
+        assertTrue(requests.comment(number, "Kontrol edildi", technician));
+        assertEquals(1, request.getComments().size());
+        String id = requests.inbox(technician).getFirst().getId();
+        assertFalse(requests.markRead(id, personnel));
+        assertTrue(requests.markRead(id, technician));
+        assertTrue(requests.inbox(technician).getFirst().isRead());
     }
 
     private WorkRequest createRequest(String title) {

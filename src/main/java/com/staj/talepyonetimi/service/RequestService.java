@@ -12,13 +12,23 @@ import com.staj.talepyonetimi.model.User;
 import com.staj.talepyonetimi.model.WorkRequest;
 import com.staj.talepyonetimi.repository.RequestRepository;
 
+import com.staj.talepyonetimi.model.Comment;
+import com.staj.talepyonetimi.model.Notification;
+import com.staj.talepyonetimi.enums.NotificationType;
+import com.staj.talepyonetimi.repository.NotificationRepository;
+import org.springframework.transaction.annotation.Transactional;
+
+@Transactional
 public class RequestService {
+    private final NotificationRepository notifications;
 
     private final RequestRepository requestRepository;
 
     private final UserRepository users;
 
-    public RequestService(RequestRepository requestRepository, UserRepository users) {
+    public RequestService(RequestRepository requestRepository, UserRepository users,
+                          NotificationRepository notifications) {
+        this.notifications = notifications;
         this.requestRepository = requestRepository;
         this.users = users;
     }
@@ -127,7 +137,8 @@ public class RequestService {
                 || !request.belongsToDepartment(technician.getDepartment().getId())) {
             return null;
         }
-        request.assignTo(technician, LocalDateTime.now());
+        request.assignTo(technician, manager, LocalDateTime.now());
+        notifyUser(technician, request, NotificationType.REQUEST_ASSIGNED, "Size atandı");
         return requestRepository.save(request);
     }
 
@@ -155,7 +166,44 @@ public class RequestService {
             LocalDateTime.now()
         );
 
+        notifyUser(request.getCreatedBy(), request, NotificationType.valueOf(switch (newStatus) {
+            case IN_PROGRESS -> "REQUEST_STARTED";
+            default -> "REQUEST_" + newStatus.name();
+        }), newStatus.getDisplayName());
         return requestRepository.save(request);
+    }
+
+    private void notifyUser(User receiver, WorkRequest request, NotificationType type, String message) {
+        notifications.save(new Notification(null, receiver, type,
+                request.getRequestNumber() + " · " + message, LocalDateTime.now()));
+    }
+
+    public List<Notification> inbox(Session session) {
+        User user = actor(session);
+        return user == null ? List.of() : notifications.findByReceiverId(user.getId());
+    }
+
+    public boolean markRead(String id, Session session) {
+        User user = actor(session);
+        var notice = notifications.findById(id).orElse(null);
+        if (user == null || notice == null || !notice.belongsTo(user.getId())) {
+            return false;
+        }
+        notice.markAsRead();
+        notifications.save(notice);
+        return true;
+    }
+
+    public boolean comment(String number, String text, Session session) {
+        User user = actor(session);
+        WorkRequest request = requestRepository.findByRequestNumber(number).orElse(null);
+        if (user == null || request == null || !canRead(user, request)
+                || text == null || text.isBlank() || text.length() > 2000) {
+            return false;
+        }
+        request.addComment(new Comment(null, text.strip(), user, LocalDateTime.now()));
+        requestRepository.save(request);
+        return true;
     }
 
     private boolean canTransition(

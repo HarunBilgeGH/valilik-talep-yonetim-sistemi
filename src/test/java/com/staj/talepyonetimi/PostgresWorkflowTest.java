@@ -56,7 +56,7 @@ class PostgresWorkflowTest {
             var request = app.getBean(RequestRepository.class).findByRequestNumber(number).orElseThrow();
             assertTrue(request.isCompleted());
             assertEquals("teknisyen", request.getAssignedTo().getUsername());
-            assertEquals(2, request.getStatusHistory().size());
+            assertEquals(3, request.getStatusHistory().size());
             assertEquals("İncelendi", request.getComments().getFirst().getText());
             assertTrue(app.getBean(NotificationRepository.class)
                     .findUnreadByReceiverId(request.getCreatedBy().getId()).stream()

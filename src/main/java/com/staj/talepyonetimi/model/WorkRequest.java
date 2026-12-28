@@ -160,11 +160,13 @@ public class WorkRequest {
             && this.department.getId().equals(departmentId); 
             
     }
-        public void assignTo(User technician, LocalDateTime assignedAt) {
+    public void assignTo(User technician, User manager, LocalDateTime assignedAt) {
         if (technician == null || this.status.isTerminal() || !technician.isTechnician()) {
             return;
         }
 
+        statusHistory.add(new RequestStatusHistory(null, status, RequestStatus.ASSIGNED,
+                manager, assignedAt, technician.getFullName()));
         this.assignedTo = technician;
         this.status = RequestStatus.ASSIGNED;
         this.updatedAt = assignedAt != null ? assignedAt : LocalDateTime.now();
