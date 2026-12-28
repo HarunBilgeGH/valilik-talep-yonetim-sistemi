@@ -199,6 +199,27 @@ class ApplicationWorkflowTest {
         assertTrue(requests.visibleRequests(session).isEmpty());
     }
 
+    @Test
+    void managerDecidesAndCannotResetWorkInProgress() {
+        String number = createRequest("Onay").getRequestNumber();
+        assertNull(requests.changeStatus(number, RequestStatus.APPROVED, personnel));
+        assertNotNull(requests.changeStatus(number, RequestStatus.APPROVED, manager));
+        requests.assignRequest(number, techId, manager);
+        requests.changeStatus(number, RequestStatus.IN_PROGRESS, technician);
+        assertNull(requests.assignRequest(number, techId, manager));
+        assertNull(requests.changeStatus(number, RequestStatus.CANCELLED, technician));
+    }
+
+    @Test
+    void rejectionAndWithdrawalAreFinal() {
+        String rejected = createRequest("Ret").getRequestNumber();
+        assertNotNull(requests.changeStatus(rejected, RequestStatus.REJECTED, manager));
+        assertNull(requests.assignRequest(rejected, techId, manager));
+        String withdrawn = createRequest("İptal").getRequestNumber();
+        assertNotNull(requests.changeStatus(withdrawn, RequestStatus.CANCELLED, personnel));
+        assertNull(requests.changeStatus(withdrawn, RequestStatus.APPROVED, manager));
+    }
+
     private WorkRequest createRequest(String title) {
         return requests.createRequest(title, "Yazıcı çıktı vermiyor", RequestCategory.PRINTER,
                 RequestPriority.HIGH, personnel);

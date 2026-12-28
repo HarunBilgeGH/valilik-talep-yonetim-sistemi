@@ -108,13 +108,18 @@ public class RequestService {
         return requestRepository.save(request);
     }
 
+    private boolean canAssign(RequestStatus status) {
+        return status == RequestStatus.CREATED || status == RequestStatus.APPROVED
+                || status == RequestStatus.ASSIGNED;
+    }
+
     public WorkRequest assignRequest(String requestNumber, String technicianId, Session session) {
         User manager = actor(session);
         if (manager == null || requestNumber == null || technicianId == null) {
             return null;
         }
         WorkRequest request = requestRepository.findByRequestNumber(requestNumber).orElse(null);
-        if (request == null || request.isTerminal() || !canManage(manager, request)) {
+        if (request == null || !canAssign(request.getStatus()) || !canManage(manager, request)) {
             return null;
         }
         User technician = users.findById(technicianId).orElse(null);
@@ -135,7 +140,12 @@ public class RequestService {
         if (request == null || !canTransition(request.getStatus(), newStatus)) {
             return null;
         }
-        if (!canManage(changedBy, request) && !assignedTechnician(changedBy, request)) {
+        boolean creatorCancel = newStatus == RequestStatus.CANCELLED
+                && request.getStatus() == RequestStatus.CREATED && changedBy.isPersonnel()
+                && canRead(changedBy, request);
+        boolean technicianAction = newStatus != RequestStatus.CANCELLED
+                && assignedTechnician(changedBy, request);
+        if (!creatorCancel && !canManage(changedBy, request) && !technicianAction) {
             return null;
         }
 
@@ -157,6 +167,9 @@ public class RequestService {
         }
 
         return switch (currentStatus) {
+            case CREATED -> newStatus == RequestStatus.APPROVED
+                    || newStatus == RequestStatus.REJECTED || newStatus == RequestStatus.CANCELLED;
+            case APPROVED -> newStatus == RequestStatus.CANCELLED;
             case ASSIGNED ->
                 newStatus == RequestStatus.IN_PROGRESS
                     || newStatus == RequestStatus.CANCELLED;

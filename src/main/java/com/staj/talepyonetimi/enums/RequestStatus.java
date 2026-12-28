@@ -9,7 +9,7 @@ public enum RequestStatus {
     IN_PROGRESS("İşlemde"),
     WAITING_FOR_PART("Parça Bekleniyor"),
     COMPLETED("Tamamlandı"),
-    REJECTED("Reddeldi"),
+    REJECTED("Reddedildi"),
     CANCELLED("İptal Edildi");
 
     private final String displayName;
