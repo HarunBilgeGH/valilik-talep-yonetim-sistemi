@@ -182,6 +182,23 @@ class ApplicationWorkflowTest {
         assertNull(requests.changeStatus(request.getRequestNumber(), RequestStatus.IN_PROGRESS, technician));
     }
 
+    @Test
+    void adminCreatesAndDisablesAccounts() {
+        var directory = context.getBean(DirectoryService.class);
+        assertThrows(SecurityException.class, () -> directory.list(manager));
+        var admin = auth.login("admin", "1234");
+        directory.saveUnit(admin, new DirectoryService.Unit(null, "Yazı İşleri", true));
+        var unit = directory.list(admin).units().getLast();
+        var input = new DirectoryService.Account(null, "yeni", "Ada", Role.PERSONNEL, unit.id(), true);
+        String password = java.util.UUID.randomUUID().toString();
+        directory.saveAccount(admin, input, password);
+        var session = auth.login("yeni", password);
+        assertNotNull(session);
+        directory.saveUnit(admin, new DirectoryService.Unit(unit.id(), unit.name(), false));
+        assertNull(auth.login("yeni", password));
+        assertTrue(requests.visibleRequests(session).isEmpty());
+    }
+
     private WorkRequest createRequest(String title) {
         return requests.createRequest(title, "Yazıcı çıktı vermiyor", RequestCategory.PRINTER,
                 RequestPriority.HIGH, personnel);
