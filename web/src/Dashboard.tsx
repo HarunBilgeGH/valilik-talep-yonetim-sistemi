@@ -285,6 +285,9 @@ function TicketCard({
   );
 }
 export function Dashboard({ role }: { role: string }) {
+  const [query, search] = useState("");
+  const [filters, filter] = useState<Record<string, string>>({});
+  const [late, onlyLate] = useState(false);
   const [data, set] = useState<Data>();
   const [error, fail] = useState("");
   async function refresh() {
@@ -308,6 +311,34 @@ export function Dashboard({ role }: { role: string }) {
     }
   };
   if (!data) return <main>{error || "Yükleniyor…"}</main>;
+  const fields = {
+    unit: "Birim",
+    label: "Durum",
+    priority: "Öncelik",
+    category: "Kategori",
+    technician: "Teknisyen",
+  };
+  const keys = Object.keys(fields) as (keyof typeof fields)[];
+  const rows = data.tickets
+    .filter(
+      (r) =>
+        (!late || r.overdue) &&
+        keys.every((k) => !filters[k] || filters[k] === r[k]) &&
+        [r.number, r.title, r.description, r.creator]
+          .join(" ")
+          .toLocaleLowerCase("tr")
+          .includes(query.trim().toLocaleLowerCase("tr")),
+    )
+    .sort((a, b) => b.number.localeCompare(a.number, "tr", { numeric: true }));
+  const counts = {
+    Toplam: rows.length,
+    Açık: rows.filter(
+      (r) => !["REJECTED", "COMPLETED", "CANCELLED"].includes(r.status),
+    ).length,
+    Geciken: rows.filter((r) => r.overdue).length,
+    Tamamlanan: rows.filter((r) => r.status === "COMPLETED").length,
+  };
+
   return (
     <main>
       <small>{roles[role]}</small>
@@ -355,11 +386,73 @@ export function Dashboard({ role }: { role: string }) {
           </form>
         </details>
       )}
-      <h2>Talepler ({data.tickets.length})</h2>
-      {data.tickets.map((r) => (
+      <h2>Talepler</h2>
+      <div className="filters">
+        <input
+          aria-label="Ara"
+          placeholder="No, başlık, açan kişi…"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        {keys.map((k) => (
+          <select
+            key={k}
+            aria-label={fields[k]}
+            value={filters[k] || ""}
+            onChange={(e) => filter({ ...filters, [k]: e.target.value })}
+          >
+            <option value="">{fields[k]}</option>
+            {Array.from(new Set(data.tickets.map((r) => r[k])))
+              .filter(Boolean)
+              .map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+          </select>
+        ))}
+        <label>
+          <span>
+            <input
+              type="checkbox"
+              checked={late}
+              onChange={(e) => onlyLate(e.target.checked)}
+            />{" "}
+            Gecikenler
+          </span>
+        </label>
+        <button
+          onClick={() => {
+            search("");
+            filter({});
+            onlyLate(false);
+          }}
+        >
+          Temizle
+        </button>
+      </div>
+      <section className="stats">
+        {Object.entries(counts).map(([k, n]) => (
+          <article key={k}>
+            {k}
+            <strong>{n}</strong>
+          </article>
+        ))}
+      </section>
+      <details>
+        <summary>Birimlere göre talep dağılımı</summary>
+        {Array.from(new Set(rows.map((r) => r.unit))).map((unit) => {
+          const n = rows.filter((r) => r.unit === unit).length;
+          return (
+            <p key={unit}>
+              {unit} · {n} <progress value={n} max={rows.length} />
+            </p>
+          );
+        })}
+        {!rows.length && "Veri yok."}
+      </details>
+      {rows.map((r) => (
         <TicketCard key={r.number} r={r} data={data} role={role} save={save} />
       ))}
-      {!data.tickets.length && <p>Görüntülenecek talep yok.</p>}
+      {!rows.length && <p>Görüntülenecek talep yok.</p>}
     </main>
   );
 }
