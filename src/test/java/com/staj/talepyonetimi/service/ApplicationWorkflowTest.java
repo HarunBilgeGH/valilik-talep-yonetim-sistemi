@@ -16,6 +16,11 @@ import com.staj.talepyonetimi.model.WorkRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class ApplicationWorkflowTest {
@@ -52,6 +57,25 @@ class ApplicationWorkflowTest {
         assertNotNull(technician);
         assertNotNull(manager);
         assertEquals(Role.ADMIN, auth.login("admin", "1234").role());
+    }
+
+    @Test
+    void restoredSessionStillChecksAccountAccess() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new ObjectOutputStream(bytes)) {
+            output.writeObject(personnel);
+        }
+        Session restored;
+        try (var input = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            restored = (Session) input.readObject();
+        }
+        assertEquals(personnel.fullName(), restored.fullName());
+        assertEquals(Role.PERSONNEL, restored.role());
+        assertTrue(auth.valid(restored));
+        User user = account("personel");
+        user.setActive(false);
+        users.save(user);
+        assertFalse(auth.valid(restored));
     }
 
     @Test

@@ -3,6 +3,9 @@ package com.staj.talepyonetimi.service;
 import com.staj.talepyonetimi.enums.Role;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 import com.staj.talepyonetimi.model.User;
 import com.staj.talepyonetimi.repository.UserRepository;
 
@@ -28,6 +31,10 @@ public class AuthenticationService {
         return new Session(user);
     }
 
+    public boolean valid(Session session) {
+        return session != null && session.resolve(userRepository) != null;
+    }
+
     static boolean eligible(User user) {
         return user != null && user.getId() != null && user.getRole() != null
                 && Boolean.TRUE.equals(user.isActive())
@@ -35,7 +42,10 @@ public class AuthenticationService {
                     && user.getDepartment().getId() != null && user.getDepartment().isActive()));
     }
 
-    public static final class Session implements AutoCloseable {
+    public static final class Session implements AutoCloseable, Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+
         private final String userId;
         private final Role role;
         private final String fullName;
