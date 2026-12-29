@@ -80,3 +80,36 @@ button:hover {
 [role="alert"] {
   color: #a42d21;
 }
+details {
+  background: white;
+  padding: 18px;
+  margin: 12px 0;
+  border: 1px solid #dce6ee;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+summary b {
+  color: #11675e;
+  margin-left: 12px;
+}
+summary small {
+  margin-right: 12px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+}
+.actions input {
+  flex: 1;
+}

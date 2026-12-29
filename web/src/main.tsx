@@ -1,3 +1,4 @@
+import { Dashboard } from "./Dashboard";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, type Profile } from "./api";
@@ -26,7 +27,7 @@ function App() {
             Çıkış
           </button>
         </header>
-        <main>Hoş geldiniz, {user.name}</main>
+        <Dashboard role={user.role} />
       </>
     );
   return (
