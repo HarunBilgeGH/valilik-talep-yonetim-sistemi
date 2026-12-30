@@ -137,3 +137,84 @@ progress {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+:focus-visible {
+  outline: 3px solid #d89131;
+  outline-offset: 3px;
+}
+[role="status"],
+[role="alert"] {
+  position: sticky;
+  top: 8px;
+  background: #dcf6eb;
+  padding: 12px;
+  border-radius: 8px;
+  z-index: 2;
+}
+[role="alert"] {
+  background: #ffeae4;
+}
+details[open] {
+  border-color: #6ba49e;
+}
+summary {
+  padding-block: 4px;
+}
+summary:hover {
+  color: #11675e;
+}
+textarea {
+  min-height: 95px;
+  resize: vertical;
+}
+input,
+select,
+textarea,
+progress {
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  header {
+    gap: 8px;
+    font-size: 14px;
+  }
+  header strong {
+    width: 100%;
+  }
+  header span {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  details,
+  form,
+  article {
+    padding: 12px;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .filters input,
+  .filters select {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .actions input {
+    min-width: 100%;
+  }
+  summary b {
+    display: block;
+    margin: 6px 0 0;
+  }
+  .stats article {
+    padding: 12px;
+    font-size: 14px;
+  }
+}

@@ -289,6 +289,7 @@ export function Dashboard({ role }: { role: string }) {
   const [filters, filter] = useState<Record<string, string>>({});
   const [late, onlyLate] = useState(false);
   const [data, set] = useState<Data>();
+  const [message, notice] = useState("");
   const [error, fail] = useState("");
   async function refresh() {
     set(await api<Data>("dashboard"));
@@ -298,14 +299,17 @@ export function Dashboard({ role }: { role: string }) {
   }, []);
   const save: Save = async (path, body, form) => {
     try {
+      notice("");
       fail("");
       await api(path, body);
       await refresh();
-      if (
-        !body ||
-        !(typeof body === "object" && ("id" in body || "account" in body))
-      )
-        form?.reset();
+      notice("Değişiklik kaydedildi.");
+      if (path === "accounts" || path === "units") {
+        const password = form?.querySelector<HTMLInputElement>(
+          "input[type=password]",
+        );
+        if (password) password.value = "";
+      } else form?.reset();
     } catch (e) {
       fail((e as Error).message);
     }
@@ -342,7 +346,19 @@ export function Dashboard({ role }: { role: string }) {
   return (
     <main>
       <small>{roles[role]}</small>
-      <h1>Talep merkezi</h1>
+      <div className="heading">
+        <h1>Talep merkezi</h1>
+        <button
+          onClick={() =>
+            refresh()
+              .then(() => notice("Liste yenilendi."))
+              .catch((e) => fail(e.message))
+          }
+        >
+          Yenile
+        </button>
+      </div>
+      {message && !error && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
       {data.directory && (
         <DirectoryPanel directory={data.directory} save={save} />
