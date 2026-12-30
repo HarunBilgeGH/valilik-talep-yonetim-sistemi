@@ -1,2 +1,28 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valilik • Talep Yönetimi</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Valilik • Talep Yönetimi</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      if (location.protocol === "file:") {
+        document.getElementById("root").innerHTML = `
+          <main style="font:18px/1.6 system-ui;max-width:34rem;margin:12vh auto;padding:24px;color:#183047">
+            <h1>Valilik Talep Yönetimi</h1>
+            <p>Uygulamayı başlatmak için proje ana klasöründeki
+            <strong>Baslat.cmd</strong> dosyasına çift tıklayın.
+            Giriş ekranı hazır olduğunda tarayıcınız açılacak.</p>
+            <a style="color:#11675e" href="http://127.0.0.1:8080/">Çalışan uygulamaya git</a>
+          </main>`;
+        const app = "http://127.0.0.1:8080/";
+        fetch(app, { mode: "no-cors", credentials: "omit" })
+          .then(() => location.replace(app))
+          .catch(() => {});
+      }
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -29,3 +29,11 @@ target/
 *.class
 data/*.tmp
 .tools/
+/output/
+/.github/modernize/
+.codex/
+.claude/
+.cursor/
+AGENTS.md
+CLAUDE.md
+.github/copilot-instructions.md
